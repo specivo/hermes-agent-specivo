@@ -3,7 +3,8 @@
 ``setup`` writes, after showing the changes and asking (or with ``--yes``), and after a backup of
 ``config.yaml``:
 
-- ``mcp_servers.<server>``: ``url: <specivo>/mcp/``, ``headers.Authorization: "Bearer ${SPECIVO_API_KEY}"``,
+- ``mcp_servers.<server>``: ``url: <specivo>/mcp/?toolsets=all`` (``--toolsets`` picks fewer; a re-run keeps
+  the choice already in the URL), ``headers.Authorization: "Bearer ${SPECIVO_API_KEY}"``,
   ``timeout: 120`` and ``tools.exclude: [specivo_delete_*]`` (unless ``--allow-delete-tools``);
 - ``plugins.entries.specivo.mcp_allowlist`` gains the server, so the plugin's hooks may call it;
 - ``plugins.entries.specivo.settings``: ``url`` and, when given, ``default_project``;
@@ -28,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, TextIO
+from urllib.parse import parse_qs, urlsplit
 
 from .config import API_KEY_ENV, DEFAULT_MCP_SERVER, WEBHOOK_SECRET_ENV, ConfigError, get_secret, normalize_base_url
 from .kanban_sync import STATE_KEY as KANBAN_STATE_KEY
@@ -50,6 +52,10 @@ from .webhook import (
 PLUGIN_ID = "specivo"
 MCP_TIMEOUT = 120
 DESTRUCTIVE_TOOLS = "specivo_delete_*"
+# Specivo lists only the tools of the toolsets named in the MCP URL (``core`` without the
+# parameter). Hermes has its own tool search, so it takes them all by default.
+DEFAULT_TOOLSETS = "all"
+TOOLSETS = ("core", "planning", "recurring", "admin", "ai-spend", "meetings", "knowledge")
 AUTH_HEADER = f"Bearer ${{{API_KEY_ENV}}}"
 
 
@@ -137,6 +143,32 @@ class SetupInput:
     default_project: str | None = None
     exclude_destructive: bool = True
     plugin_id: str = PLUGIN_ID
+    toolsets: str = DEFAULT_TOOLSETS
+
+
+def normalize_toolsets(value: str) -> str:
+    """``all``, or known toolset names with ``core`` first (the plugin's own hooks need it)."""
+    names = [part.strip().lower() for part in value.split(",") if part.strip()]
+    if not names:
+        raise ConfigError("--toolsets is empty: give all, or names such as core,meetings")
+    if "all" in names:
+        return "all"
+    unknown = [name for name in names if name not in TOOLSETS]
+    if unknown:
+        raise ConfigError(f"unknown toolset {', '.join(unknown)}: use all or {', '.join(TOOLSETS)}")
+    return ",".join(["core", *[name for name in TOOLSETS[1:] if name in names]])
+
+
+def mcp_url(base_url: str, toolsets: str) -> str:
+    return f"{base_url}/mcp/?toolsets={toolsets}"
+
+
+def url_toolsets(url: object) -> str | None:
+    """The ``toolsets`` query parameter of an MCP URL, or None."""
+    if not isinstance(url, str):
+        return None
+    values = parse_qs(urlsplit(url).query).get("toolsets")
+    return values[0] if values else None
 
 
 def _child(parent: dict[str, Any], key: str) -> dict[str, Any]:
@@ -153,7 +185,7 @@ def merge(doc: dict[str, Any], spec: SetupInput) -> tuple[dict[str, Any], set[tu
     written: set[tuple[str, ...]] = set()
 
     server = _child(_child(new, "mcp_servers"), spec.server)
-    server["url"] = f"{spec.url}/mcp/"
+    server["url"] = mcp_url(spec.url, spec.toolsets)
     _child(server, "headers")["Authorization"] = AUTH_HEADER
     server.setdefault("timeout", MCP_TIMEOUT)
     written |= {("mcp_servers", spec.server, "url"), ("mcp_servers", spec.server, "headers", "Authorization")}
@@ -273,16 +305,20 @@ def run_setup(
             raise ConfigError("give the Specivo address: hermes specivo setup --url https://your-specivo-host")
         receiver = normalize_receiver_url(args.receiver_url, url) if args.receiver_url else None
         project = args.project.strip().upper() if args.project else None
+        server_name = args.server_name or (current.mcp_server if current else DEFAULT_MCP_SERVER)
+        existing = ((store.read().get("mcp_servers") or {}).get(server_name) or {}).get("url")
+        toolsets = normalize_toolsets(args.toolsets or url_toolsets(existing) or DEFAULT_TOOLSETS)
     except ConfigError as exc:
         say(f"error: {exc}")
         return 2
     spec = SetupInput(
         url=url,
-        server=args.server_name or (current.mcp_server if current else DEFAULT_MCP_SERVER),
+        server=server_name,
         receiver_url=receiver,
         default_project=project,
         exclude_destructive=not args.allow_delete_tools,
         plugin_id=str(getattr(runtime.ctx, "plugin_id", "") or PLUGIN_ID),
+        toolsets=toolsets,
     )
     before = store.read()
     after, written = merge(before, spec)
@@ -365,11 +401,20 @@ def doctor_checks(
     if not isinstance(server, dict):
         checks.append(Check("fail", f"mcp_servers.{settings.mcp_server} is missing from {store.path}: run setup"))
     else:
-        if server.get("url") != f"{settings.url}/mcp/":
+        url = server.get("url")
+        if not isinstance(url, str) or url.split("?", 1)[0] != f"{settings.url}/mcp/":
             checks.append(
                 Check(
                     "fail",
-                    f"mcp_servers.{settings.mcp_server}.url is {server.get('url')!r}, expected {settings.url}/mcp/",
+                    f"mcp_servers.{settings.mcp_server}.url is {url!r}, expected {settings.url}/mcp/?toolsets=...",
+                )
+            )
+        elif url_toolsets(url) is None:
+            checks.append(
+                Check(
+                    "warn",
+                    f"mcp_servers.{settings.mcp_server}.url has no ?toolsets=: Specivo lists only its core tools "
+                    "(no sprints, meetings, AI spend or knowledge tools); run setup to add toolsets=all",
                 )
             )
         auth = (server.get("headers") or {}).get("Authorization")
@@ -514,6 +559,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     setup.add_argument("--receiver-url", help="Hermes receiver URL from Specivo (…/api/v1/hermes/events/<token>/)")
     setup.add_argument("--project", help="Default project key, e.g. ACME")
     setup.add_argument("--server-name", help=f"Name of the MCP server entry (default {DEFAULT_MCP_SERVER})")
+    setup.add_argument(
+        "--toolsets",
+        help=f"Specivo MCP toolsets: all (default) or a comma list of {', '.join(TOOLSETS)}; core is always added",
+    )
     setup.add_argument("--allow-delete-tools", action="store_true", help="Do not exclude specivo_delete_* tools")
     setup.add_argument("--yes", action="store_true", help="Write without asking")
     setup.add_argument("--print", action="store_true", help="Only print the config blocks; write nothing")

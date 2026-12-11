@@ -148,6 +148,21 @@ def test_doctor_warns_about_an_untrusted_server_and_wrong_url(tmp_path: Path, ru
     assert any(level == "fail" and "expected https://specivo.example.test/mcp/" in m for level, m in messages)
 
 
+@pytest.mark.usefixtures("secrets")
+def test_doctor_warns_about_a_url_without_toolsets(tmp_path: Path, runtime: Runtime) -> None:
+    store = configured(tmp_path)
+    doc = store.read()
+    doc["mcp_servers"]["specivo"]["url"] = "https://specivo.example.test/mcp/"
+    store.write(doc, set())
+    messages = [(c.level, c.message) for c in doctor_checks(runtime, store, FakeHttp())]
+    assert any(level == "warn" and "no ?toolsets=" in m for level, m in messages)
+    assert not any(level == "fail" and "expected" in m for level, m in messages)
+    doc["mcp_servers"]["specivo"]["url"] = "https://specivo.example.test/mcp/?toolsets=core,meetings"
+    store.write(doc, set())
+    messages = [(c.level, c.message) for c in doctor_checks(runtime, store, FakeHttp())]
+    assert not any("toolsets" in m for _, m in messages)
+
+
 def test_doctor_before_setup_and_with_bad_settings(tmp_path: Path, clock: Clock) -> None:
     store = YamlConfigStore(tmp_path / "config.yaml")
     checks = doctor_checks(Runtime(FakeCtx({}), clock=clock), store)

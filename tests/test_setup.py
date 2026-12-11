@@ -62,7 +62,7 @@ mcp_servers:
       exclude:
       - specivo_list_projects
       - specivo_delete_*
-    url: https://specivo.example.test/mcp/
+    url: https://specivo.example.test/mcp/?toolsets=all
     headers:
       Authorization: Bearer ${SPECIVO_API_KEY}
     timeout: 120
@@ -186,7 +186,7 @@ def test_setup_into_an_empty_home(tmp_path: Path, clock: Clock) -> None:
     assert doc == {
         "mcp_servers": {
             "specivo": {
-                "url": "http://localhost:8030/mcp/",
+                "url": "http://localhost:8030/mcp/?toolsets=all",
                 "headers": {"Authorization": "Bearer ${SPECIVO_API_KEY}"},
                 "timeout": 120,
                 "tools": {"exclude": ["specivo_delete_*"]},
@@ -264,7 +264,7 @@ def test_setup_rejects_bad_input(home: Path, clock: Clock, argv: tuple[str, ...]
 def test_setup_reuses_the_configured_url(home: Path, clock: Clock) -> None:
     ctx = FakeCtx({"url": BASE_URL})
     assert setup(home, clock, "--project", "ACME", "--yes", ctx=ctx) == 0
-    assert f"url: {BASE_URL}/mcp/" in (home / "config.yaml").read_text(encoding="utf-8")
+    assert f"url: {BASE_URL}/mcp/?toolsets=all" in (home / "config.yaml").read_text(encoding="utf-8")
 
 
 def test_options_server_name_and_delete_tools() -> None:
@@ -299,3 +299,19 @@ def test_status_summarises_state(runtime: Runtime, ctx: FakeCtx) -> None:
     assert "Sessions seen: 2 (1 with a current issue)" in term.text
     assert "cards: 1 claimed, 1 open" in term.text
     assert "last poll: never" in term.text
+
+
+def test_setup_toolsets_option_and_rerun_keeps_the_choice(home: Path, clock: Clock) -> None:
+    assert setup(home, clock, "--url", BASE_URL, "--toolsets", "meetings, Planning", "--yes") == 0
+    assert f"url: {BASE_URL}/mcp/?toolsets=core,planning,meetings" in (home / "config.yaml").read_text(encoding="utf-8")
+    assert setup(home, clock, "--url", BASE_URL, "--yes") == 0
+    assert f"url: {BASE_URL}/mcp/?toolsets=core,planning,meetings" in (home / "config.yaml").read_text(encoding="utf-8")
+    assert setup(home, clock, "--url", BASE_URL, "--toolsets", "all", "--yes") == 0
+    assert f"url: {BASE_URL}/mcp/?toolsets=all" in (home / "config.yaml").read_text(encoding="utf-8")
+
+
+def test_setup_rejects_an_unknown_toolset(home: Path, clock: Clock) -> None:
+    term = Term()
+    assert setup(home, clock, "--url", BASE_URL, "--toolsets", "core,meeting", "--yes", term=term) == 2
+    assert "unknown toolset meeting" in term.text
+    assert (home / "config.yaml").read_text(encoding="utf-8") == EXISTING
