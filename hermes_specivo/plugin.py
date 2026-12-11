@@ -57,9 +57,33 @@ def register_skills(ctx: Any, skills_dir: Path = SKILLS_DIR) -> list[str]:
     for child in sorted(skills_dir.iterdir()):
         skill_md = child / "SKILL.md"
         if child.is_dir() and skill_md.is_file():
-            ctx.register_skill(child.name, skill_md)
+            frontmatter = skill_frontmatter(skill_md.read_text(encoding="utf-8"))
+            try:
+                # Hermes lists a plugin skill in <available_skills> with this description; without
+                # it the row is empty, since it does not read the file's frontmatter itself.
+                ctx.register_skill(
+                    child.name, skill_md, description=frontmatter.get("description", ""), frontmatter=frontmatter
+                )
+            except TypeError:  # a Hermes whose register_skill takes only name and path
+                ctx.register_skill(child.name, skill_md)
             names.append(child.name)
     return names
+
+
+def skill_frontmatter(text: str) -> dict[str, str]:
+    """The ``key: value`` lines of a SKILL.md's YAML frontmatter (flat, one line each; the plugin
+    has no YAML parser)."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    found: dict[str, str] = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return found
+        key, sep, value = line.partition(":")
+        if sep and key and not key.startswith((" ", "#")):
+            found[key.strip()] = value.strip().strip('"').strip("'")
+    return {}
 
 
 def is_memory_loader(ctx: Any) -> bool:

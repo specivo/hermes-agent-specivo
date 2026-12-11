@@ -215,6 +215,7 @@ class FakeCtx:
         self.cli_commands: dict[str, dict[str, Any]] = {}
         self.prompt_sections: dict[str, Any] = {}
         self.skills: list[tuple[str, Path]] = []
+        self.skill_meta: list[dict[str, Any]] = []
         self.redacted: list[str] = []
 
     def get_config(self, key: str, default: Any = None) -> Any:
@@ -244,8 +245,9 @@ class FakeCtx:
     def register_system_prompt_section(self, section_id: str, content: Any, **kwargs: Any) -> None:
         self.prompt_sections[section_id] = content
 
-    def register_skill(self, name: str, path: Path) -> None:
+    def register_skill(self, name: str, path: Path, description: str = "", frontmatter: Any = None) -> None:
         self.skills.append((name, path))
+        self.skill_meta.append({"description": description, "frontmatter": dict(frontmatter or {})})
 
 
 class Clock:

@@ -14,7 +14,7 @@ import yaml
 from conftest import BASE_URL, LOOKUPS, WHOAMI, Clock, FakeCtx
 
 from hermes_specivo.mcp import SpecivoClient, SpecivoError, parse_issue_list, parse_statuses, result_text
-from hermes_specivo.plugin import HOOKS, context_section, register, register_skills
+from hermes_specivo.plugin import HOOKS, context_section, register, register_skills, skill_frontmatter
 from hermes_specivo.runtime import Runtime
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,11 +84,23 @@ def test_context_section(clock: Clock) -> None:
 
 def test_skills_are_registered_from_their_folders(tmp_path: Path) -> None:
     (tmp_path / "specivo-workflow").mkdir()
-    (tmp_path / "specivo-workflow" / "SKILL.md").write_text("---\nname: specivo-workflow\n---\n", encoding="utf-8")
+    (tmp_path / "specivo-workflow" / "SKILL.md").write_text(
+        "---\nname: specivo-workflow\ndescription: Use for: Specivo work\n---\nbody: not frontmatter\n",
+        encoding="utf-8",
+    )
     (tmp_path / "notes").mkdir()  # no SKILL.md: not a skill
     ctx = FakeCtx()
     assert register_skills(ctx, tmp_path) == ["specivo-workflow"]
     assert register_skills(ctx, tmp_path / "missing") == []
+    assert ctx.skill_meta[0] == {
+        "description": "Use for: Specivo work",
+        "frontmatter": {"name": "specivo-workflow", "description": "Use for: Specivo work"},
+    }
+
+
+def test_skill_frontmatter_needs_a_closed_block() -> None:
+    assert skill_frontmatter("---\nname: a\n") == {}
+    assert skill_frontmatter("name: a\n---\n") == {}
 
 
 def test_result_text_unwraps_hermes_envelopes() -> None:
