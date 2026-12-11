@@ -4,7 +4,7 @@ Release notes of the Specivo plugin for Hermes Agent. Install a release with
 `hermes plugins install specivo/hermes-agent-specivo --ref vX.Y.Z` (a tag or a commit). Pushing a
 tag `vX.Y.Z` creates its GitHub Release from the section of that version below.
 
-## Unreleased
+## 0.2.1
 
 - `setup` writes the MCP URL with `?toolsets=all`: Specivo 0.18.0 lists only its core tools without
   it, so sprints, recurring patterns, AI spend, meetings and knowledge tools were missing.
