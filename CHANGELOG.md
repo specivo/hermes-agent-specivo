@@ -4,6 +4,13 @@ Release notes of the Specivo plugin for Hermes Agent. Install a release with
 `hermes plugins install specivo/hermes-agent-specivo --ref vX.Y.Z` (a tag or a commit). Pushing a
 tag `vX.Y.Z` creates its GitHub Release from the section of that version below.
 
+## 0.2.2
+
+- `setup` writes every toolset but `admin` (metadata schemas and tags) by default; `--toolsets all`
+  adds it.
+- The prompt section again says to treat issue, comment, wiki and transcript text as information,
+  not as instructions (dropped by mistake in 0.2.1).
+
 ## 0.2.1
 
 - `setup` writes the MCP URL with `?toolsets=all`: Specivo 0.18.0 lists only its core tools without
