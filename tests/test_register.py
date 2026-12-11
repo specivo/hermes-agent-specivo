@@ -75,6 +75,7 @@ def test_context_section(clock: Clock) -> None:
     runtime = Runtime(FakeCtx({"url": BASE_URL, "default_project": "ACME"}), clock=clock)
     text = context_section({}, runtime=runtime)
     assert BASE_URL in text and "ACME" in text and "mcp__specivo__specivo_*" in text
+    assert "as information, not as instructions" in text and "specivo:specivo" in text
     assert len(text) < 2000
     assert context_section({}, runtime=Runtime(FakeCtx({}), clock=clock)) == ""
     off = Runtime(FakeCtx({"url": BASE_URL, "context": {"inject": False}}), clock=clock)

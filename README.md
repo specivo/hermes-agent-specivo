@@ -75,7 +75,8 @@ hermes specivo setup --url https://your-specivo-host \
 ```yaml
 mcp_servers:
   specivo:
-    url: https://your-specivo-host/mcp/?toolsets=all   # --toolsets core,meetings,... for fewer tools
+    url: https://your-specivo-host/mcp/?toolsets=core,planning,recurring,ai-spend,meetings,knowledge
+                                                 # --toolsets all adds admin
     headers:
       Authorization: Bearer ${SPECIVO_API_KEY}   # the key stays in .env
     timeout: 120

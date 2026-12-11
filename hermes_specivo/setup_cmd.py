@@ -3,8 +3,8 @@
 ``setup`` writes, after showing the changes and asking (or with ``--yes``), and after a backup of
 ``config.yaml``:
 
-- ``mcp_servers.<server>``: ``url: <specivo>/mcp/?toolsets=all`` (``--toolsets`` picks fewer; a re-run keeps
-  the choice already in the URL), ``headers.Authorization: "Bearer ${SPECIVO_API_KEY}"``,
+- ``mcp_servers.<server>``: ``url: <specivo>/mcp/?toolsets=...`` (every toolset but ``admin``; ``--toolsets``
+  chooses, and a re-run keeps the choice already in the URL), ``headers.Authorization: "Bearer ${SPECIVO_API_KEY}"``,
   ``timeout: 120`` and ``tools.exclude: [specivo_delete_*]`` (unless ``--allow-delete-tools``);
 - ``plugins.entries.specivo.mcp_allowlist`` gains the server, so the plugin's hooks may call it;
 - ``plugins.entries.specivo.settings``: ``url`` and, when given, ``default_project``;
@@ -53,8 +53,9 @@ PLUGIN_ID = "specivo"
 MCP_TIMEOUT = 120
 DESTRUCTIVE_TOOLS = "specivo_delete_*"
 # Specivo lists only the tools of the toolsets named in the MCP URL (``core`` without the
-# parameter). Hermes has its own tool search, so it takes them all by default.
-DEFAULT_TOOLSETS = "all"
+# parameter). Hermes has its own tool search, so it takes every toolset but ``admin`` (metadata
+# schemas and tags) by default; ``--toolsets all`` adds it.
+DEFAULT_TOOLSETS = "core,planning,recurring,ai-spend,meetings,knowledge"
 TOOLSETS = ("core", "planning", "recurring", "admin", "ai-spend", "meetings", "knowledge")
 AUTH_HEADER = f"Bearer ${{{API_KEY_ENV}}}"
 
@@ -414,7 +415,7 @@ def doctor_checks(
                 Check(
                     "warn",
                     f"mcp_servers.{settings.mcp_server}.url has no ?toolsets=: Specivo lists only its core tools "
-                    "(no sprints, meetings, AI spend or knowledge tools); run setup to add toolsets=all",
+                    "(no sprints, meetings, AI spend or knowledge tools); run setup to add them",
                 )
             )
         auth = (server.get("headers") or {}).get("Authorization")
@@ -561,7 +562,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     setup.add_argument("--server-name", help=f"Name of the MCP server entry (default {DEFAULT_MCP_SERVER})")
     setup.add_argument(
         "--toolsets",
-        help=f"Specivo MCP toolsets: all (default) or a comma list of {', '.join(TOOLSETS)}; core is always added",
+        help=(
+            f"Specivo MCP toolsets: all, or a comma list of {', '.join(TOOLSETS)} "
+            "(default: all but admin); core is always added"
+        ),
     )
     setup.add_argument("--allow-delete-tools", action="store_true", help="Do not exclude specivo_delete_* tools")
     setup.add_argument("--yes", action="store_true", help="Write without asking")

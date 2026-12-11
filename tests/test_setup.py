@@ -62,7 +62,7 @@ mcp_servers:
       exclude:
       - specivo_list_projects
       - specivo_delete_*
-    url: https://specivo.example.test/mcp/?toolsets=all
+    url: https://specivo.example.test/mcp/?toolsets=core,planning,recurring,ai-spend,meetings,knowledge
     headers:
       Authorization: Bearer ${SPECIVO_API_KEY}
     timeout: 120
@@ -186,7 +186,7 @@ def test_setup_into_an_empty_home(tmp_path: Path, clock: Clock) -> None:
     assert doc == {
         "mcp_servers": {
             "specivo": {
-                "url": "http://localhost:8030/mcp/?toolsets=all",
+                "url": "http://localhost:8030/mcp/?toolsets=core,planning,recurring,ai-spend,meetings,knowledge",
                 "headers": {"Authorization": "Bearer ${SPECIVO_API_KEY}"},
                 "timeout": 120,
                 "tools": {"exclude": ["specivo_delete_*"]},
@@ -264,7 +264,8 @@ def test_setup_rejects_bad_input(home: Path, clock: Clock, argv: tuple[str, ...]
 def test_setup_reuses_the_configured_url(home: Path, clock: Clock) -> None:
     ctx = FakeCtx({"url": BASE_URL})
     assert setup(home, clock, "--project", "ACME", "--yes", ctx=ctx) == 0
-    assert f"url: {BASE_URL}/mcp/?toolsets=all" in (home / "config.yaml").read_text(encoding="utf-8")
+    written = (home / "config.yaml").read_text(encoding="utf-8")
+    assert f"url: {BASE_URL}/mcp/?toolsets=core,planning,recurring,ai-spend,meetings,knowledge" in written
 
 
 def test_options_server_name_and_delete_tools() -> None:
