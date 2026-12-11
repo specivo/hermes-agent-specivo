@@ -4,6 +4,16 @@ Release notes of the Specivo plugin for Hermes Agent. Install a release with
 `hermes plugins install specivo/hermes-agent-specivo --ref vX.Y.Z` (a tag or a commit). Pushing a
 tag `vX.Y.Z` creates its GitHub Release from the section of that version below.
 
+## Unreleased
+
+- `setup` writes the MCP URL with `?toolsets=all`: Specivo 0.18.0 lists only its core tools without
+  it, so sprints, recurring patterns, AI spend, meetings and knowledge tools were missing.
+  `--toolsets core,meetings,...` picks fewer, and a re-run keeps the choice already in the URL.
+- `doctor` accepts a URL with `?toolsets=` and warns when it has none.
+- Bundles the Specivo agent skill as `specivo:specivo` (copied from specivo-agent-skills with
+  `make skill`). The prompt section points to it and asks to set an issue In Progress and assign
+  it, no longer to start its timer; Kanban cards ask for `specivo_context_pack` first.
+
 ## 0.2.0
 
 Needs Specivo 0.15.0 or later.

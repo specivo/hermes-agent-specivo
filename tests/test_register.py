@@ -158,3 +158,9 @@ def test_agent_session_get_names_the_session() -> None:
         {"op": "get", "external_session_id": "s1"},
         {"op": "get"},
     ]
+
+
+def test_the_bundled_specivo_skill_is_registered() -> None:
+    ctx = FakeCtx({})
+    assert "specivo" in register_skills(ctx)
+    assert ctx.skills[0][1].read_text(encoding="utf-8").startswith("---\nname: specivo\n")

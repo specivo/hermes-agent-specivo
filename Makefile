@@ -6,7 +6,17 @@
 
 UV_RUN := uv run --project devtools
 
-.PHONY: install test lint format hermes-validate
+.PHONY: install test lint format hermes-validate skill skill-check
+
+# skills/specivo/SKILL.md is a copy of the generated Claude skill of specivo-agent-skills (one source
+# for every client). `make skill` refreshes it; `make skill-check` fails when it is stale.
+SKILL_SRC ?= ../specivo-agent-skills/claude/SKILL.md
+
+skill:
+	cp $(SKILL_SRC) skills/specivo/SKILL.md
+
+skill-check:
+	cmp -s $(SKILL_SRC) skills/specivo/SKILL.md || { echo "skills/specivo/SKILL.md is stale: run make skill"; exit 1; }
 
 install:
 	uv sync --project devtools

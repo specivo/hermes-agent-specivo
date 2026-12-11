@@ -16,6 +16,9 @@ This is a native [Hermes Agent](https://github.com/NousResearch/hermes-agent) pl
 - **Memory provider (optional).** With `memory.provider: specivo`, Hermes recalls matching Specivo
   issues and wiki pages before each turn, and the agent can save curated notes to a wiki page or an
   issue comment. It never stores conversation turns.
+- **The Specivo skill.** The plugin registers `specivo:specivo`, the same agent skill Claude Code,
+  Codex and Cursor use (from [specivo-agent-skills](https://github.com/specivo/specivo-agent-skills)),
+  so Hermes follows the same conventions for issues, relations, wiki pages and AI usage.
 - **`hermes specivo doctor`.** It checks the configuration, the API key, MCP access and the receiver.
 
 Requirements: Hermes Agent 0.23.3 or later and Specivo 0.15.0 or later. The plugin uses only the
@@ -72,7 +75,7 @@ hermes specivo setup --url https://your-specivo-host \
 ```yaml
 mcp_servers:
   specivo:
-    url: https://your-specivo-host/mcp/
+    url: https://your-specivo-host/mcp/?toolsets=all   # --toolsets core,meetings,... for fewer tools
     headers:
       Authorization: Bearer ${SPECIVO_API_KEY}   # the key stays in .env
     timeout: 120
