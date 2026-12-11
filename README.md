@@ -35,7 +35,7 @@ hermes plugins enable specivo
 ```
 
 `--ref` takes the full 40-character SHA of a release commit, not a tag: `git ls-remote
-https://github.com/specivo/hermes-agent-specivo 'refs/tags/v0.2.3^{}'` prints it. To upgrade, run the
+https://github.com/specivo/hermes-agent-specivo refs/tags/v0.2.3` prints it. To upgrade, run the
 same command with the new SHA and `--force`, then `hermes specivo setup` and `hermes specivo doctor`.
 
 During the install, Hermes asks for the two secrets the plugin declares. It stores them in its
