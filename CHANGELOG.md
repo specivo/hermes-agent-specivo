@@ -1,8 +1,14 @@
 # Changelog
 
 Release notes of the Specivo plugin for Hermes Agent. Install a release with
-`hermes plugins install specivo/hermes-agent-specivo --ref vX.Y.Z` (a tag or a commit). Pushing a
+`hermes plugins install specivo/hermes-agent-specivo --ref <commit>` (`--ref` takes the full 40-character SHA of the release
+commit; `git rev-parse vX.Y.Z^{commit}`). Pushing a
 tag `vX.Y.Z` creates its GitHub Release from the section of that version below.
+
+## 0.2.3
+
+- The bundled skill is registered with its description and frontmatter, so Hermes's skill index
+  says what `specivo:specivo` is for (the row was empty).
 
 ## 0.2.2
 
