@@ -30,7 +30,7 @@ Research.
 ## Install
 
 ```bash
-hermes plugins install specivo/hermes-agent-specivo --ref <commit>
+hermes plugins install specivo/hermes-agent-specivo --ref v0.2.2
 hermes plugins enable specivo
 ```
 
@@ -105,6 +105,9 @@ What `setup` does with your existing `config.yaml`:
   your own `tools.exclude` entries or another `timeout`.
 - Before writing, it saves a backup next to the file as `config.yaml.specivo-<time>.bak`.
 - Running it again with the same input changes nothing and writes nothing.
+- The MCP URL names the Specivo toolsets Hermes may use: every one but `admin` (metadata schemas
+  and tags) by default. `--toolsets all` adds `admin`; `--toolsets core,meetings` lists fewer. A
+  re-run keeps the toolsets already in the URL.
 - `--print` shows the blocks without writing. `--yes` writes without asking; without `--yes`,
   `setup` writes only after you confirm in a terminal.
 
@@ -405,9 +408,9 @@ those writes are refused.
 
 ## Limits
 
-- Specivo keeps one agent session per MCP connection. Several Hermes sessions that share one
-  connection, for example subagents or a gateway serving several chats, take turns setting it. The
-  last one to link wins.
+- Each Hermes session gets its own Specivo agent session, also on a shared MCP connection, but
+  tool calls that run at the same time on one connection go to the session selected last. Give
+  parallel subagents their own `mcp_servers` entry if that matters.
 - A card completed in Hermes is not created again while it stays on the board. If its issue is
   reopened in Specivo, the card has to be moved back on the board by hand.
 - Hermes lets anyone with Kanban rights complete or block a card once its worker has exited. The
@@ -425,6 +428,7 @@ make test        # pytest, no outside network: fakes for ctx, the MCP server and
                  # and a stub of the Specivo REST API on 127.0.0.1
 make lint        # ruff and mypy
 make hermes-validate   # the plugin catalog's checks against Hermes v0.23.3 (needs network)
+make skill       # refresh skills/specivo/SKILL.md from ../specivo-agent-skills (make skill-check: stale?)
 ```
 
 The repository root is the plugin directory: `plugin.yaml` and `__init__.py`, with the code in
