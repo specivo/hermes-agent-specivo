@@ -47,6 +47,7 @@ Specivo records search impressions automatically where enabled. Project managers
 - **Subject** imperative and concrete. **Description** is narrative only: no commit hashes, branches or PR URLs (metadata), no issue refs that stand for a relationship (relations), no tags or status/date header blocks.
 - Self-assign when the user hands you the work. On a release branch, set `fixed_version_id` to the matching version (`specivo_list_versions`); if none matches or the sprint/version isn't obvious, ask rather than create one.
 - **Start**: set In Progress. **Finish**: Resolved with a short `notes` summary of what shipped and how to verify it. Longer commentary goes in `specivo_add_comment`.
+- When `specivo_update_issue` moves an issue into a finished status, it may return a documentation hint if the project enables typed link hints and the issue qualifies as undocumented work. If an existing wiki page documents the work, use the suggested `specivo_link(op="add", ref="wiki:ACME/<slug>", other_ref="ACME-12", link_type="documents")` call with the actual page and issue refs. The update has already succeeded. The hint is optional and can be ignored when there is no relevant page.
 - Find the current text with `specivo_show_issue(issue_ref="FOO-123", search="Backup schedule")`, then patch it with `specivo_edit_description`. Re-parent with `specivo_update_issue(issue_ref="FOO-123", parent_ref="FOO-12")`. `specivo_move_issue` moves to another project (new key; clears version, sprint, category and tags).
 - **Estimates** go in the three built-in hour fields of `create_issue` / `update_issue`, never in metadata. `estimated_hours` does not fill `original_estimate_hours`; pass both for a first estimate. Version and sprint listings with `fields="default"` total the hours.
 
@@ -94,7 +95,8 @@ One flat tag set per project, shared by issues and pages. Call `specivo_list_tag
 - Record a decision with its `source` via `specivo_decisions`. Find decisions connected to an issue or page with `specivo_decisions(project_key="FOO", op="list", ref="FOO-12")`. For `link` and `unlink`, pass the decision's `number` and name the issue or page with `other_ref`. Use `link_type="implemented_by"` for its implementation issue and `link_type="documented_in"` for its wiki page.
 - `specivo_glossary`: list before creating; add aliases instead of near-duplicate terms.
 - `specivo_who_knows` suggests whom to ask; don't assign work from it without the user.
-- `specivo_knowledge_report` lists stale pages and undocumented work. Dismiss a finding with `specivo_dismiss_finding` using its `project_key`, `rule` and subject `ref`, and a reason the user agrees with.
+- `specivo_knowledge_report(project_key="ACME")` runs fixed rules and reports only findings the caller can see. It checks for stale pages (`stale_page`), finished issues without docs (`resolved_without_docs`), accepted decisions that need implementation but have no implementation issue (`decision_without_issue`), orphan pages (`orphan_page`), and broken references (`broken_link`). Omit `rules` to run all five, or pass a list of rule names. Follow `More: offset=...` to read the next page (default 25 findings, maximum 100). Rule parameters come from the project's `knowledge_health` setting.
+- Dismiss a finding with `specivo_dismiss_finding` using its `project_key`, `rule` and subject `ref`, and a reason the user agrees with. A dismissed finding can return when its facts change.
 
 ## Meetings (`meetings`)
 
