@@ -21,8 +21,8 @@ This is a native [Hermes Agent](https://github.com/NousResearch/hermes-agent) pl
   so Hermes follows the same conventions for issues, relations, wiki pages and AI usage.
 - **`hermes specivo doctor`.** It checks the configuration, the API key, MCP access and the receiver.
 
-Requirements: Hermes Agent 0.23.3 or later and Specivo 0.15.0 or later. The plugin uses only the
-standard library and Hermes's public plugin API.
+Requirements for this release are Hermes Agent 0.23.3 or later and Specivo 0.20.0. The plugin uses
+only the standard library and Hermes's public plugin API.
 
 Hermes Agent is a product of Nous Research. This plugin is not affiliated with or endorsed by Nous
 Research.
@@ -35,8 +35,9 @@ hermes plugins enable specivo
 ```
 
 `--ref` takes the full 40-character SHA of a release commit, not a tag: `git ls-remote
-https://github.com/specivo/hermes-agent-specivo refs/tags/v0.2.3` prints it. To upgrade, run the
-same command with the new SHA and `--force`, then `hermes specivo setup` and `hermes specivo doctor`.
+https://github.com/specivo/hermes-agent-specivo refs/tags/v0.3.0` prints it once published. Upgrade
+your Specivo server to 0.20.0 first, then run the install command with the new SHA and `--force`,
+followed by `hermes specivo setup` and `hermes specivo doctor`.
 
 During the install, Hermes asks for the two secrets the plugin declares. It stores them in its
 `.env`; the plugin never stores or prints them:
@@ -163,13 +164,14 @@ with the same message.
 
 ## Current issue
 
-Before every turn the plugin calls `specivo_agent_session(op="set")` with Hermes's `session_id`.
+Before every turn the plugin selects the session with a call such as
+`specivo_agent_session(op="set", external_session_id="hermes-session-42")`, passing Hermes's `session_id`.
 Specivo keeps one agent session per Hermes session on the MCP connection and makes it the current
 one, so subagents and gateway chats that share one connection each get their own Specivo agent
 session. The first call for a session (a new one, or a resumed one the plugin has not seen) also
 sends the parent session id. Specivo then joins AI usage (from the
 [AI usage reporter](https://github.com/specivo/ai-usage-reporter)) and webhook events to that agent
-session by id. This needs Specivo 0.15.0 or later.
+session by id.
 
 Tool calls that run at the same time on one connection still go to whichever session was selected
 last. If that matters, for example for subagents that run in parallel, give each its own
@@ -180,7 +182,7 @@ The current issue is set when the agent:
 - changes an issue's status or assignee with `specivo_update_issue`;
 - starts a timer with `specivo_timer`;
 - creates an issue;
-- calls `specivo_agent_session` with an issue.
+- calls `specivo_agent_session(op="set", issue_ref="ACME-12")`.
 
 Specivo records the issue itself; the plugin keeps a copy only to add the context line. Resolving
 or closing the current issue clears it, here and on Specivo, and so does a `specivo_agent_session`
@@ -191,6 +193,9 @@ set with an empty `issue_ref`. You can also set it yourself:
 /specivo issue clear      clear it for this session (also tells Specivo)
 /specivo status           the Hermes session, the issue and this session's Specivo agent session
 ```
+
+To inspect what an agent searched, read and wrote before an issue history entry, call
+`specivo_agent_session(op="trail", ref="ACME-12#3")` through the Specivo MCP server.
 
 ## Kanban sync
 

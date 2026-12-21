@@ -56,6 +56,56 @@ class FakeState:
 
 Handler = Callable[[dict[str, Any]], str]
 
+# Specivo 0.20.0 tools/list arguments for the MCP tools the plugin calls.
+MCP_ARGUMENTS = {
+    "specivo_whoami": set(),
+    "specivo_list_lookups": set(),
+    "specivo_agent_session": {
+        "op",
+        "external_session_id",
+        "parent_session_id",
+        "issue_ref",
+        "project_key",
+        "limit",
+        "offset",
+        "ref",
+        "version",
+    },
+    "specivo_update_issue": {
+        "issue_ref",
+        "subject",
+        "description",
+        "status_id",
+        "priority_id",
+        "assigned_to_id",
+        "done_ratio",
+        "notes",
+        "fixed_version_id",
+        "sprint_id",
+        "parent_ref",
+        "estimated_hours",
+        "original_estimate_hours",
+        "remaining_estimate_hours",
+        "start_date",
+        "due_date",
+        "tracker_id",
+    },
+    "specivo_list_issues": {
+        "project_key",
+        "status",
+        "sort",
+        "offset",
+        "limit",
+        "sprint_id",
+        "metadata_filters",
+        "parent_ref",
+        "assignee",
+        "tag",
+        "release",
+        "cursor",
+    },
+}
+
 
 class StubMcp:
     """Answers ``ctx.call_mcp`` like Hermes does: ``{"ok": true, "result": <tool text>}``."""
@@ -81,6 +131,9 @@ class StubMcp:
         handler = self.handlers.get(tool)
         if handler is None:
             return {"ok": False, "error": f"unknown tool {tool}"}
+        unexpected = args.keys() - MCP_ARGUMENTS[tool]
+        if unexpected:
+            return {"ok": False, "error": f"unexpected arguments to {tool}: {', '.join(sorted(unexpected))}"}
         if isinstance(handler, Exception):
             return {"ok": False, "error": str(handler)}
         return {"ok": True, "result": handler(args)}

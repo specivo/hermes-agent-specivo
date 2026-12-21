@@ -176,7 +176,7 @@ def test_timer_start_and_explicit_set_mark_the_issue(link: SessionLink) -> None:
         tool_name=TOOL + "specivo_timer", args={"op": "start", "issue_ref": "ACME-5"}, session_id=SID
     )
     assert link.current_issue(SID) == ("ACME-5", None)
-    link.on_post_tool_call(tool_name=TOOL + "specivo_timer", args={"op": "stop", "issue_ref": "ACME-6"}, session_id=SID)
+    link.on_post_tool_call(tool_name=TOOL + "specivo_timer", args={"op": "stop"}, session_id=SID)
     assert link.current_issue(SID) == ("ACME-5", None)
     link.on_post_tool_call(
         tool_name=TOOL + "specivo_agent_session", args={"op": "set", "issue_ref": "ACME-7"}, session_id=SID
@@ -188,12 +188,17 @@ def test_timer_start_and_explicit_set_mark_the_issue(link: SessionLink) -> None:
 def test_an_explicit_set_with_an_empty_issue_clears_it(link: SessionLink, empty: str) -> None:
     tool = TOOL + "specivo_agent_session"
     link.on_post_tool_call(tool_name=tool, args={"op": "set", "issue_ref": "ACME-7"}, session_id=SID)
-    link.on_post_tool_call(tool_name=tool, args={"op": "get", "issue_ref": empty}, session_id=SID)
-    assert link.current_issue(SID) == ("ACME-7", None)  # only a set clears
     link.on_post_tool_call(tool_name=tool, args={"op": "set", "issue_ref": empty}, session_id=SID, status="error")
     assert link.current_issue(SID) == ("ACME-7", None)  # a failed call changes nothing
     link.on_post_tool_call(tool_name=tool, args={"op": "set", "issue_ref": empty}, session_id=SID)
     assert link.current_issue(SID) == (None, None)
+
+
+def test_reading_another_issues_evidence_trail_keeps_the_current_issue(link: SessionLink) -> None:
+    tool = TOOL + "specivo_agent_session"
+    link.on_post_tool_call(tool_name=tool, args={"op": "set", "issue_ref": "ACME-7"}, session_id=SID)
+    link.on_post_tool_call(tool_name=tool, args={"op": "trail", "ref": "ACME-12#3"}, session_id=SID)
+    assert link.current_issue(SID) == ("ACME-7", None)
 
 
 def test_an_explicit_set_without_issue_ref_keeps_it(link: SessionLink) -> None:
@@ -206,7 +211,7 @@ def test_an_explicit_set_without_issue_ref_keeps_it(link: SessionLink) -> None:
 def test_a_created_issue_becomes_current(link: SessionLink) -> None:
     link.on_post_tool_call(
         tool_name=TOOL + "specivo_create_issue",
-        args={"project_key": "ACME", "subject": "Fix the login form"},
+        args={"project_key": "ACME", "tracker_id": 1, "subject": "Fix the login form"},
         result=json.dumps({"result": "Created issue ACME-40: Fix the login form\nStatus: 1, Priority: 2"}),
         session_id=SID,
         status="ok",

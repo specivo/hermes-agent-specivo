@@ -5,6 +5,14 @@ Release notes of the Specivo plugin for Hermes Agent. Install a release with
 commit; `git rev-parse vX.Y.Z^{commit}`). Pushing a
 tag `vX.Y.Z` creates its GitHub Release from the section of that version below.
 
+## 0.3.0
+
+- Bundled the Specivo 0.20.0 skill. It uses the new MCP argument names and covers multi-project
+  search and the evidence trail for agent writes. Upgrade the Specivo server before installing
+  this plugin release.
+- Checked the plugin's direct MCP calls against the 0.20.0 contract and updated the test stub
+  to reject unexpected arguments.
+
 ## 0.2.3
 
 - The bundled skill is registered with its description and frontmatter, so Hermes's skill index
