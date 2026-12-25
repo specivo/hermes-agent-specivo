@@ -5,6 +5,12 @@ Release notes of the Specivo plugin for Hermes Agent. Install a release with
 commit; `git rev-parse vX.Y.Z^{commit}`). Pushing a
 tag `vX.Y.Z` creates its GitHub Release from the section of that version below.
 
+## 0.3.1
+
+- Bundled the Specivo 0.21.0 skill. Upgrade the Specivo server to 0.21.0 before installing. It covers the meeting tools added in 0.21.0 (proposals,
+  speech jobs, series speakers), the `force_links` and `force_redactions` confirmations that replace
+  `force` on transcript imports, and refs for versions, sprints and recurring patterns.
+
 ## 0.3.0
 
 - Bundled the Specivo 0.20.0 skill. It uses the new MCP argument names and covers multi-project
